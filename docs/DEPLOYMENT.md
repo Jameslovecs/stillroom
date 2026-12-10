@@ -32,6 +32,8 @@ npm test
 npm run build
 ```
 
+On Linux builders, preserve the included `.npmrc` or set `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` during installation. This avoids downloading server-side GPU binaries that this browser-only app never uses.
+
 Upload **all** of `dist/` to the root path of the chosen domain. Retain the exact `assets/`, `ocr/`, `samples/`, and `fonts/` folders. Serve `.wasm` as `application/wasm`; most static hosts do this automatically. Do not open `index.html` over `file://`.
 
 The build assumes `/` is the base path. A subdirectory deployment such as `user.github.io/repo/` needs the base path and absolute worker/sample URLs adjusted. Use a root-domain deployment for the simplest setup.

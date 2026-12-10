@@ -40,7 +40,7 @@ npm run build
 npm run preview
 ```
 
-The build automatically copies the OCR worker and WebAssembly files into `public/ocr/`. This directory is generated and ignored by Git. No environment variables are needed.
+The build automatically copies the OCR worker and WebAssembly files into `public/ocr/`. This directory is generated and ignored by Git. No runtime environment variables are needed. The project npm configuration skips unused Node/CUDA binaries because image processing runs in the browser. On package managers that ignore this setting, set `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` during dependency installation.
 
 ## Deploy for free
 
