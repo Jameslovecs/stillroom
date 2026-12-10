@@ -167,7 +167,7 @@ export default function Detail({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
-                  placeholder={t('What caught your eye?', '是什么吸引了你？')}
+                  placeholder={t('Add a note…', '添加笔记…')}
                 />
               </label>
               <label className="field-label">
@@ -320,7 +320,7 @@ export default function Detail({
           </div>
           {related.length > 0 && (
             <div className="related">
-              <h3>{t('A few connections', '相关图片')}</h3>
+              <h3>{t('Related images', '相关图片')}</h3>
               <p className="small muted">
                 {t('Shared words, colors or visual structure.', '共同词语、颜色或画面结构。')}
               </p>

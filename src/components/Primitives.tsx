@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X, Check, Heart, MoreHorizontal, FileText } from 'lucide-react';
+import { X, Check, Heart, FileText } from 'lucide-react';
 import type { Asset, Lang } from '../lib/types';
 export function useBlobUrl(blob: Blob | undefined) {
   const [url, setUrl] = useState('');
@@ -100,7 +100,9 @@ export function AssetCard({
   lang: Lang;
 }) {
   return (
-    <article className={'asset-card ' + (selected ? 'selected' : '')}>
+    <article
+      className={'asset-card ' + (selected ? 'selected' : '') + (selectMode ? ' selecting' : '')}
+    >
       <div className="asset-image">
         <button
           className="image-open"
@@ -134,11 +136,6 @@ export function AssetCard({
         <button onClick={onOpen} title={asset.name}>
           {asset.name}
         </button>
-        <span className="mini-palette">
-          {asset.palette.slice(0, 3).map((c, i) => (
-            <i key={i} style={{ background: c }} />
-          ))}
-        </span>
       </div>
       <div className="asset-meta">
         {asset.tags.slice(0, 2).join(' · ') || `${asset.width} × ${asset.height}`}

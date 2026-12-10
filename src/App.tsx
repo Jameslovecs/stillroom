@@ -12,7 +12,6 @@ import {
   Trash2,
   Settings as SettingsIcon,
   HelpCircle,
-  ChevronDown,
   ChevronRight,
   Upload,
   Download,
@@ -21,30 +20,21 @@ import {
   CheckCheck,
   SlidersHorizontal,
   LayoutGrid,
-  Grid2X2,
+  Grid3X3,
   ScanText,
   Tag,
-  ArrowUpRight,
   Menu,
-  Leaf,
   ShieldCheck,
-  RefreshCw,
-  Copy,
   FileText,
   Palette,
   Layers,
-  Calendar,
   Loader2,
   Bookmark,
   ExternalLink,
   HardDrive,
-  Monitor,
   StopCircle,
   ImagePlus,
   ArchiveRestore,
-  MoreHorizontal,
-  BookOpen,
-  Undo2,
   FolderPlus,
 } from 'lucide-react';
 import {
@@ -92,7 +82,8 @@ export default function App() {
     [tag, setTag] = useState(''),
     [sort, setSort] = useState('newest'),
     [filters, setFilters] = useState(false),
-    [mobileNav, setMobileNav] = useState(false);
+    [mobileNav, setMobileNav] = useState(false),
+    [showTitles, setShowTitles] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set()),
     [selectMode, setSelectMode] = useState(false),
     [detailId, setDetailId] = useState<string | null>(null),
@@ -344,7 +335,7 @@ export default function App() {
   const title =
     currentCollection?.name ||
     {
-      library: t('Your library', '你的资料库'),
+      library: t('Library', '资料库'),
       favorites: t('Favorites', '收藏'),
       unfiled: t('Unfiled', '未分类'),
       discover: t('Discoveries', '发现'),
@@ -508,24 +499,11 @@ export default function App() {
       <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
         <button className="brand" onClick={() => nav('library')} aria-label="Stillroom home">
           <span className="brand-mark">
-            <i />
-            <i />
-            <i />
+            <Images size={23} strokeWidth={1.7} />
           </span>
-          <span>
-            stillroom<span className="brand-dot">.</span>
-          </span>
+          <span>Stillroom</span>
         </button>
-        <div className="workspace-switch">
-          <span className="workspace-icon">
-            <Leaf size={18} />
-          </span>
-          <div>
-            <strong>{t('Personal space', '个人空间')}</strong>
-            <span>{t('A library of little things', '收集生活中的灵感')}</span>
-          </div>
-        </div>
-        <div className="nav-section-label">{t('LIBRARY', '资料库')}</div>
+        <div className="nav-section-label">{t('Library', '资料库')}</div>
         <nav aria-label={t('Main navigation', '主导航')}>
           {[
             ['library', Images, t('All images', '所有图片'), active.length],
@@ -554,7 +532,7 @@ export default function App() {
           })}
         </nav>
         <div className="nav-section-label collection-label">
-          <button onClick={() => nav('collections')}>{t('COLLECTIONS', '集合')}</button>
+          <button onClick={() => nav('collections')}>{t('Collections', '集合')}</button>
           <button
             className="tiny-button"
             onClick={() => openCollection()}
@@ -570,7 +548,7 @@ export default function App() {
               key={c.id}
               onClick={() => nav('collection:' + c.id)}
             >
-              <Folder size={17} style={{ color: c.color }} />
+              <Folder size={17} />
               <span>{c.name}</span>
               <span className="nav-count">
                 {active.filter((a) => a.collectionIds.includes(c.id)).length}
@@ -580,17 +558,14 @@ export default function App() {
           {!collections.length && (
             <button className="subtle-create" onClick={() => openCollection()}>
               <Plus size={15} />
-              {t('Make your first collection', '创建第一个集合')}
+              {t('New collection', '新建集合')}
             </button>
           )}
         </div>
         <div className="sidebar-bottom">
           <div className="local-note">
-            <ShieldCheck size={18} />
-            <div>
-              <strong>{t('Just yours.', '只属于你。')}</strong>
-              <span>{t('Images stay in this browser.', '图片保存在此浏览器。')}</span>
-            </div>
+            <HardDrive size={14} />
+            <span>{t('Stored on this device', '保存在此设备')}</span>
           </div>
           <button
             className={'nav-item ' + (view === 'trash' ? 'active' : '')}
@@ -629,84 +604,68 @@ export default function App() {
             <Menu size={21} />
           </button>
           <div className="breadcrumb">
-            {t('Personal space', '个人空间')}
-            <ChevronRight size={14} />
-            <span>{view === 'library' ? t('All images', '所有图片') : title}</span>
+            <Images size={19} />
+            <span>{title}</span>
           </div>
           <div className="topbar-right">
-            <button className="mode-toggle" onClick={() => changeMode(isDemo ? 'mine' : 'demo')}>
-              {isDemo ? t('Example library', '示例资料库') : t('My library', '我的资料库')}
-              <ChevronDown size={13} />
-            </button>
-            <span className="avatar">S</span>
+            <div className="library-switch" aria-label={t('Choose library', '选择资料库')}>
+              <button
+                className={!isDemo ? 'active' : ''}
+                aria-pressed={!isDemo}
+                onClick={() => changeMode('mine')}
+              >
+                {t('My library', '我的资料库')}
+              </button>
+              <button
+                className={isDemo ? 'active' : ''}
+                aria-pressed={isDemo}
+                onClick={() => changeMode('demo')}
+              >
+                {t('Sample', '示例')}
+              </button>
+            </div>
           </div>
         </header>
         <main>
           {isDemo && (
             <div className="demo-banner">
               <span>
-                <BookOpen size={16} />
                 {t(
-                  'A little inspiration to try things out. This is a sample library.',
-                  '先用示例感受一下：这里的内容仅用于演示。',
+                  'Sample library. Changes here won’t affect your images.',
+                  '示例资料库。在这里的操作不会影响你的图片。',
                 )}
               </span>
               <button onClick={() => changeMode('mine')}>
-                {t('Start your own library', '开始建立你的资料库')}
-                <Plus size={15} />
+                {t('Use my library', '使用个人资料库')}
               </button>
             </div>
           )}
           <div className="page-heading">
             <div>
-              <div className="eyebrow">
-                {view === 'discover'
-                  ? t('FIND THE THREAD', '寻找联系')
-                  : view === 'notes'
-                    ? t('THOUGHTS WORTH KEEPING', '值得留下的思考')
-                    : view === 'collections'
-                      ? t('A PLACE FOR EVERY IDEA', '让灵感各得其所')
-                      : isDemo
-                        ? t('A PLACE TO BEGIN', '从这里开始')
-                        : t('COLLECTED BY YOU', '由你收集')}
-              </div>
               <h1>{title}</h1>
-              <p>
-                {currentCollection?.description ||
-                  (view === 'discover'
-                    ? t(
-                        'Look a little closer. Your images have things in common.',
-                        '再看仔细一点，图片之间藏着联系。',
-                      )
-                    : view === 'notes'
-                      ? t(
-                          'Turn what you notice into something you can return to.',
-                          '把发现写下来，让思考有迹可循。',
-                        )
-                      : view === 'collections'
-                        ? t(
-                            'Bring related things together. Make a little sense of it all.',
-                            '把有关联的事物放在一起。',
-                          )
-                        : view === 'trash'
-                          ? t(
-                              'A second chance for things you let go. Nothing is deleted automatically.',
-                              '给舍弃的图片一次机会。这里不会自动删除任何内容。',
-                            )
-                          : view === 'favorites'
-                            ? t('The ones you keep coming back to.', '那些值得反复回看的图片。')
-                            : view === 'unfiled'
-                              ? t(
-                                  'A few things waiting to find their place.',
-                                  '等待找到归属的图片。',
-                                )
-                              : view === 'evidence'
-                                ? evidence?.description
-                                : t(
-                                    'Keep what catches your eye. Find it when you need it.',
-                                    '留下吸引你的画面，在需要时重新找到。',
-                                  ))}
-              </p>
+              {currentCollection?.description ? (
+                <p>{currentCollection.description}</p>
+              ) : view === 'discover' ? (
+                <p>
+                  {t(
+                    'Shared text, colors, and similar images in your library.',
+                    '资料库中的共同词语、颜色与相似图片。',
+                  )}
+                </p>
+              ) : view === 'notes' ? (
+                <p>{t('Notes and their image references.', '笔记及关联图片。')}</p>
+              ) : view === 'collections' ? (
+                <p>{t('Organize images by project or topic.', '按项目或主题整理图片。')}</p>
+              ) : view === 'trash' ? (
+                <p>
+                  {t(
+                    'Deleted images stay here until you remove them permanently.',
+                    '删除的图片会保留在此处，直到永久移除。',
+                  )}
+                </p>
+              ) : view === 'evidence' ? (
+                <p>{evidence?.description}</p>
+              ) : null}
             </div>
             <div className="heading-actions">
               {view === 'notes' ? (
@@ -776,37 +735,21 @@ export default function App() {
           )}
           {view === 'discover' ? (
             <>
-              <div className="discovery-intro">
-                <div className="discovery-illustration">
-                  <span />
-                  <span />
-                  <span />
-                  <i />
-                </div>
-                <div>
-                  <h2>{t('A collection becomes a conversation.', '让收集开始对话。')}</h2>
-                  <p>
-                    {t(
-                      'Shared words. Familiar colors. Similar frames. Every discovery below links back to the images behind it.',
-                      '共同的词语、熟悉的颜色、相似的构图。每一条发现都能回到背后的原图。',
-                    )}
-                  </p>
-                  <span className="method-label">
-                    <ShieldCheck size={14} />
-                    {t('Measured patterns, with evidence.', '有依据、可核对的观察。')}
-                  </span>
-                </div>
-                <div className="discovery-numbers">
-                  <strong>{active.length}</strong>
-                  <span>{t('images connected', '张图片参与分析')}</span>
-                  <strong>{insights.length}</strong>
-                  <span>{t('threads to explore', '条线索待探索')}</span>
-                </div>
+              <div className="discovery-summary">
+                <span>
+                  {active.length} {t('images reviewed', '张图片已分析')}
+                </span>
+                <span>
+                  {insights.length} {t('groups found', '个相关组')}
+                </span>
+                <span>
+                  {t('Open a group to review its source images.', '打开分组以查看原图。')}
+                </span>
               </div>
               {!insights.length ? (
                 <Empty
                   icon={<Lightbulb size={32} />}
-                  title={t('Connections take a few images.', '联系，从多张图片开始。')}
+                  title={t('No related groups yet', '暂无相关分组')}
                   description={t(
                     'Add more images, scan their text, or add tags and notes. Shared details will appear here.',
                     '添加更多图片、识别文字或写下标签与笔记，共同点就会出现在这里。',
@@ -833,12 +776,12 @@ export default function App() {
                         )}
                         <span>
                           {i.kind === 'topic'
-                            ? t('SHARED WORDS', '共同词语')
+                            ? t('Shared text', '共同词语')
                             : i.kind === 'color'
-                              ? t('COLOR STORY', '颜色联系')
+                              ? t('Color', '颜色')
                               : i.kind === 'similar'
-                                ? t('VISUAL SIMILARITY', '画面相似')
-                                : t('COMMON SOURCE', '共同来源')}
+                                ? t('Similar images', '相似图片')
+                                : t('Source', '来源')}
                         </span>
                         <span className="evidence-count">
                           {i.evidence.length} {t('images', '张')}
@@ -867,7 +810,7 @@ export default function App() {
                             setEvidence(i);
                           }}
                         >
-                          {t('Explore images', '查看图片')}
+                          {t('View images', '查看图片')}
                           <ChevronRight size={15} />
                         </button>
                         <button
@@ -882,13 +825,6 @@ export default function App() {
                   ))}
                 </div>
               )}
-              <div className="bottom-note">
-                <Leaf size={17} />
-                {t(
-                  'These are starting points for your thinking. Stillroom does not infer your personality or invent stories about your images.',
-                  '这些观察只是思考的起点。Stillroom 不推断你的性格，也不会编造图片背后的故事。',
-                )}
-              </div>
             </>
           ) : view === 'collections' ? (
             <div className="collections-grid">
@@ -923,7 +859,7 @@ export default function App() {
                 onClick={() => openCollection()}
               >
                 <Plus size={28} />
-                <h2>{t('Start a new collection', '创建新集合')}</h2>
+                <h2>{t('New collection', '新建集合')}</h2>
                 <p>
                   {t(
                     'An idea, a project, a curious connection.',
@@ -976,7 +912,7 @@ export default function App() {
             ) : (
               <Empty
                 icon={<StickyNote size={32} />}
-                title={t('Give your discoveries a place to live.', '给发现一个留下来的地方。')}
+                title={t('No notes', '暂无笔记')}
                 description={t(
                   'Save a discovery as a note, or select images and write down the connection you see.',
                   '把发现存为笔记，或选择图片，记录你看见的联系。',
@@ -1005,7 +941,7 @@ export default function App() {
                     placeholder={
                       searchMode === 'visual'
                         ? t('Describe an image in English…', '用英文描述画面…')
-                        : t('Search images, text, tags…', '搜索图片、文字、标签…')
+                        : t('Search', '搜索')
                     }
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -1073,6 +1009,15 @@ export default function App() {
                   <option value="name">{t('Name A–Z', '名称顺序')}</option>
                   <option value="size">{t('Largest first', '大文件优先')}</option>
                 </select>
+                <button
+                  className={'title-toggle icon-button ' + (showTitles ? 'active' : '')}
+                  aria-label={t('Show image titles', '显示图片标题')}
+                  title={t('Show image titles', '显示图片标题')}
+                  aria-pressed={showTitles}
+                  onClick={() => setShowTitles(!showTitles)}
+                >
+                  <FileText size={17} />
+                </button>
                 <div className="density-toggle">
                   <button
                     className={settings.grid === 'comfortable' ? 'active' : ''}
@@ -1086,7 +1031,7 @@ export default function App() {
                     aria-label={t('Compact grid', '紧凑布局')}
                     onClick={() => updateSettings({ grid: 'compact' })}
                   >
-                    <Grid2X2 size={18} />
+                    <Grid3X3 size={18} />
                   </button>
                 </div>
               </div>
@@ -1295,7 +1240,7 @@ export default function App() {
                   <span>
                     {searching
                       ? t('Finding images by their visual content…', '正在根据画面内容寻找图片…')
-                      : t('Opening your space…', '正在打开你的空间…')}
+                      : t('Opening library…', '正在打开资料库…')}
                   </span>
                 </div>
               ) : !filtered.length ? (
@@ -1311,15 +1256,12 @@ export default function App() {
                   }
                   title={
                     query || color || kind || tag
-                      ? t('Nothing here just yet.', '暂时没有匹配结果。')
+                      ? t('No results', '没有匹配结果')
                       : view === 'trash'
-                        ? t('A clean slate.', '这里很干净。')
+                        ? t('Trash is empty', '回收站为空')
                         : view === 'favorites'
-                          ? t('Keep the good ones close.', '把喜欢的留在手边。')
-                          : t(
-                              'Every collection starts with one image.',
-                              '每份收藏，都从一张图片开始。',
-                            )
+                          ? t('No favorites', '暂无收藏')
+                          : t('No images', '暂无图片')
                   }
                   description={
                     query || color || kind || tag
@@ -1338,8 +1280,8 @@ export default function App() {
                               '点击图片上的爱心，就能在这里找到它。',
                             )
                           : t(
-                              'Drop in photos, screenshots, or scans. We’ll keep the originals and help you find the connections.',
-                              '拖入照片、截图或扫描件。我们会保留原图，并帮你寻找联系。',
+                              'Add photos, screenshots, or scans to your library.',
+                              '添加照片、截图或扫描件。',
                             )
                   }
                   action={
@@ -1372,7 +1314,9 @@ export default function App() {
                 />
               ) : (
                 <>
-                  <div className={'asset-grid ' + settings.grid}>
+                  <div
+                    className={'asset-grid ' + settings.grid + (showTitles ? ' show-titles' : '')}
+                  >
                     {filtered.slice(0, displayLimit).map((a) => (
                       <AssetCard
                         key={a.id}
@@ -1397,23 +1341,13 @@ export default function App() {
                     </div>
                   )}
                   <div className="library-end">
-                    <span />
-                    <Leaf size={15} />
-                    <p>
-                      {t('A little more room for what matters.', '为在意的事物，多留一点空间。')}
-                    </p>
-                    <span />
+                    {filtered.length} {t(filtered.length === 1 ? 'image' : 'images', '张图片')}
                   </div>
                 </>
               )}
             </>
           )}
         </main>
-        <footer className="main-footer">
-          <span>Stillroom</span>
-          <span>{t('Made for your own way of seeing.', '为你独特的观察方式而作。')}</span>
-          <button onClick={() => setModal('help')}>{t('About & privacy', '关于与隐私')}</button>
-        </footer>
       </div>
       {ocr && (
         <div className="processing-status" role="status">
@@ -1449,7 +1383,7 @@ export default function App() {
       {dragging && (
         <div className="drop-overlay">
           <ImagePlus size={48} />
-          <h2>{t('Let your images land here.', '把图片放在这里。')}</h2>
+          <h2>{t('Drop images to import', '拖入图片以导入')}</h2>
           <p>{t('Drop to add to your own library', '放下即可加入你的个人资料库')}</p>
         </div>
       )}
@@ -1483,8 +1417,8 @@ export default function App() {
         <Modal
           title={
             importState.done
-              ? t('Your images have arrived.', '图片已经到位。')
-              : t('Making room for your images', '正在整理你的图片')
+              ? t('Import complete', '导入完成')
+              : t('Importing images', '正在导入图片')
           }
           onClose={() => {
             if (importState.done) setImportState(null);
@@ -1531,10 +1465,7 @@ export default function App() {
         </Modal>
       )}
       {modal === 'import' && (
-        <Modal
-          title={t('Keep what catches your eye.', '留下吸引你的画面。')}
-          onClose={() => setModal(null)}
-        >
+        <Modal title={t('Add images', '添加图片')} onClose={() => setModal(null)}>
           <button className="upload-zone" onClick={() => fileRef.current?.click()}>
             <div>
               <Upload size={30} />
@@ -1560,7 +1491,7 @@ export default function App() {
                 onChange={(e) => updateSettings({ autoOcr: e.target.checked })}
               />
               <span>
-                <strong>{t('Find the text in my images', '识别图片中的文字')}</strong>
+                <strong>{t('Recognize text in images', '识别图片中的文字')}</strong>
                 <small>
                   {t(
                     'Runs on your device. First scan downloads language data.',
@@ -1603,9 +1534,7 @@ export default function App() {
       {modal === 'collection' && (
         <Modal
           title={
-            editingCollection
-              ? t('Edit collection', '编辑集合')
-              : t('A home for an idea.', '给灵感一个家。')
+            editingCollection ? t('Edit collection', '编辑集合') : t('New collection', '新建集合')
           }
           onClose={() => setModal(null)}
         >
@@ -1721,10 +1650,7 @@ export default function App() {
         </Modal>
       )}
       {modal === 'note' && (
-        <Modal
-          title={t('A thought worth keeping.', '记下值得留下的思考。')}
-          onClose={() => setModal(null)}
-        >
+        <Modal title={t('Research note', '研究笔记')} onClose={() => setModal(null)}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1739,7 +1665,7 @@ export default function App() {
                 value={noteTitle}
                 maxLength={250}
                 onChange={(e) => setNoteTitle(e.target.value)}
-                placeholder={t('What did you notice?', '你发现了什么？')}
+                placeholder={t('Note title', '笔记标题')}
               />
             </label>
             <label className="field-label">
@@ -1748,7 +1674,7 @@ export default function App() {
                 value={noteBody}
                 onChange={(e) => setNoteBody(e.target.value)}
                 rows={8}
-                placeholder={t('Follow the thread…', '沿着线索继续思考…')}
+                placeholder={t('Add a note…', '添加笔记…')}
               />
             </label>
             <div className="note-evidence">
@@ -1781,10 +1707,7 @@ export default function App() {
         </Modal>
       )}
       {modal === 'select-export' && (
-        <Modal
-          title={t('Take your collection with you.', '把资料带走。')}
-          onClose={() => setModal(null)}
-        >
+        <Modal title={t('Export', '导出')} onClose={() => setModal(null)}>
           <div className="export-options">
             <button
               onClick={() => {
@@ -1905,14 +1828,10 @@ export default function App() {
         </Modal>
       )}
       {modal === 'settings' && (
-        <Modal
-          title={t('Make yourself at home.', '按你的习惯来。')}
-          onClose={() => setModal(null)}
-          wide
-        >
+        <Modal title={t('Settings', '设置')} onClose={() => setModal(null)} wide>
           <div className="settings-grid">
             <section>
-              <h3>{t('Your preferences', '偏好设置')}</h3>
+              <h3>{t('Preferences', '偏好设置')}</h3>
               <label className="field-label">
                 {t('Language', '语言')}
                 <select
@@ -1950,7 +1869,7 @@ export default function App() {
                 )}
               </p>
               <hr />
-              <h3>{t('Search by what you see', '按画面内容搜索')}</h3>
+              <h3>{t('Visual search', '按画面内容搜索')}</h3>
               <p>
                 {t(
                   'Download a free visual model to search photos by description and compare visual meaning. Images are processed on this device.',
@@ -2020,7 +1939,7 @@ export default function App() {
               )}
             </section>
             <section>
-              <h3>{t('Your library, on your device', '你的资料，就在你的设备')}</h3>
+              <h3>{t('Storage and backup', '存储与备份')}</h3>
               <div className="storage-card">
                 <HardDrive size={24} />
                 <strong>{storage ? bytes(storage.usage) : '…'}</strong>
@@ -2082,7 +2001,7 @@ export default function App() {
                 </button>
               </div>
               <hr />
-              <h3>{t('Try the sample space', '体验示例空间')}</h3>
+              <h3>{t('Sample library', '示例资料库')}</h3>
               <p className="small muted">
                 {t(
                   'Samples are kept separate from your personal images and never included in your backup.',
@@ -2105,18 +2024,14 @@ export default function App() {
         </Modal>
       )}
       {modal === 'help' && (
-        <Modal
-          title={t('A quieter home for your images.', '让图片有一个安静的家。')}
-          onClose={() => setModal(null)}
-          wide
-        >
+        <Modal title={t('About Stillroom', '关于 Stillroom')} onClose={() => setModal(null)} wide>
           <div className="help-grid">
             <section>
-              <h3>{t('A few ways to make it yours', '从这里开始')}</h3>
+              <h3>{t('Getting started', '从这里开始')}</h3>
               <div className="help-step">
                 <Upload size={21} />
                 <div>
-                  <strong>{t('Bring things in', '把图片放进来')}</strong>
+                  <strong>{t('Import images', '导入图片')}</strong>
                   <p>
                     {t(
                       'Drop images anywhere, choose a folder, or paste a screenshot. Originals are preserved. Exact duplicates are skipped.',
@@ -2128,7 +2043,7 @@ export default function App() {
               <div className="help-step">
                 <Search size={21} />
                 <div>
-                  <strong>{t('Find the detail you remember', '找到记忆中的细节')}</strong>
+                  <strong>{t('Search your library', '搜索资料库')}</strong>
                   <p>
                     {t(
                       'Search titles, tags, notes, and recognized text. Use color filters or try tag:design, color:green, or an exact “quoted phrase”. Press / to search.',
@@ -2140,7 +2055,7 @@ export default function App() {
               <div className="help-step">
                 <Lightbulb size={21} />
                 <div>
-                  <strong>{t('Follow a thread', '沿着线索探索')}</strong>
+                  <strong>{t('Review discoveries', '查看发现')}</strong>
                   <p>
                     {t(
                       'Discoveries connect shared words, color families, similar layouts, and repeated sources. Open the evidence, build a collection, or save a research note.',
@@ -2152,7 +2067,7 @@ export default function App() {
               <div className="help-step">
                 <Download size={21} />
                 <div>
-                  <strong>{t('Keep a copy', '保留一份备份')}</strong>
+                  <strong>{t('Back up your library', '保留一份备份')}</strong>
                   <p>
                     {t(
                       'Export original images, a Markdown report, or a full restorable ZIP backup. Restore in Settings to move your library to another browser.',

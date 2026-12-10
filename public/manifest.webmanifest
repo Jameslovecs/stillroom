@@ -1,1 +1,9 @@
-{"name":"Stillroom — Your visual library","short_name":"Stillroom","start_url":"/","display":"standalone","background_color":"#fafbf8","theme_color":"#485b49","icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "Stillroom — Your visual library",
+  "short_name": "Stillroom",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007aff",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

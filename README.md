@@ -1,6 +1,6 @@
 # Stillroom
 
-**Keep what catches your eye. Find it when you need it.**
+**A private library for your images and research.**
 
 A working, local-first visual library for photos, screenshots, and scanned notes. English by default, with Simplified Chinese throughout the interface. No account, server, API key, subscription, or paid inference service is required.
 
@@ -50,7 +50,7 @@ There is no backend to run and no inference bill. Do not enable paid hosting or 
 
 ## Data ownership and privacy
 
-All personal data lives in IndexedDB **in the current browser profile and origin**. Sample assets are fetched from the same website. OCR downloads language packs from jsDelivr; optional visual search downloads CLIP files from Hugging Face and its runtime from jsDelivr. These requests transmit ordinary network metadata, but **not your images or their text**. Fonts and OCR code are served locally. No analytics or tracking scripts are present.
+All personal data lives in IndexedDB **in the current browser profile and origin**. Sample assets are fetched from the same website. OCR downloads language packs from jsDelivr; optional visual search downloads CLIP files from Hugging Face and its runtime from jsDelivr. These requests transmit ordinary network metadata, but **not your images or their text**. The interface uses system fonts, and OCR code is served locally. No analytics or tracking scripts are present.
 
 A public website is not a public image library. Visitors cannot see one another's files.
 
@@ -79,8 +79,8 @@ On Mac, select images in Photos, choose **File → Export → Export Photos**, a
 
 ## Design & credits
 
-The visual direction takes cues from Eagle's practical asset library, mymind's low-friction collecting, and Are.na's connected research collections. This is original code and design, not a clone or affiliate.
+The interface takes cues from [iCloud Photos](https://support.apple.com/en-au/guide/icloud/mm73262d11fe/icloud): a neutral sidebar, system typography, blue controls, compact toolbars, and a regular photo grid. Image titles can be shown on demand; two grid sizes are available. Eagle and Are.na informed asset organization and research connections. This is original code and design, with no affiliation to Apple or these products.
 
-Original sample illustrations are generated from source in `scripts/create-samples.mjs`. Sample receipt/newsletter/reading content is fictional. Photography is from Unsplash; credits and source asset URLs are in [public/credits.html](public/credits.html). Fonts: DM Sans and Manrope (SIL Open Font License). Open-source library and model licenses remain with their authors.
+Original sample illustrations are generated from source in `scripts/create-samples.mjs`. Sample receipt/newsletter/reading content is fictional. Photography is from Unsplash; credits and source asset URLs are in [public/credits.html](public/credits.html). Open-source library and model licenses remain with their authors.
 
 Code is MIT licensed. See [LICENSE](LICENSE).

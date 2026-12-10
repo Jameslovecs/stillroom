@@ -92,7 +92,7 @@ export function deriveInsights(assets: Asset[], lang: Lang): Insight[] {
     result.push({
       id: 'topic-' + word,
       kind: 'topic',
-      title: zh ? `反复出现的「${word}」` : `A thread around “${word}”`,
+      title: zh ? `反复出现的「${word}」` : `“${word}”`,
       description: zh
         ? `${ids.length} 张图片的标题、标签、笔记或识别文字中出现了这个词。`
         : `This word appears in the titles, tags, notes or extracted text of ${ids.length} images.`,
@@ -112,7 +112,9 @@ export function deriveInsights(assets: Asset[], lang: Lang): Insight[] {
     result.push({
       id: 'color-' + color,
       kind: 'color',
-      title: zh ? `${colorNames[color]?.zh || color}贯穿其中` : `A recurring ${color} palette`,
+      title: zh
+        ? `${colorNames[color]?.zh || color}色系`
+        : `${color.charAt(0).toUpperCase() + color.slice(1)} tones`,
       description: zh
         ? `${items.length} 张图片（${Math.round((items.length / active.length) * 100)}%）以这个色系为主。`
         : `${items.length} images (${Math.round((items.length / active.length) * 100)}% of this view) share this dominant color family.`,
@@ -141,7 +143,7 @@ export function deriveInsights(assets: Asset[], lang: Lang): Insight[] {
       result.push({
         id: 'similar-' + a.id,
         kind: 'similar',
-        title: zh ? '值得比较的相似画面' : 'A few familiar-looking frames',
+        title: zh ? '相似图片' : 'Similar images',
         description: zh
           ? `${ids.length} 张图片有相似的明暗结构，可以对比版本或检查重复。`
           : `${ids.length} images have a similar light-and-dark structure. Compare versions or check for duplicates.`,
@@ -175,7 +177,7 @@ export function deriveInsights(assets: Asset[], lang: Lang): Insight[] {
       result.push({
         id: 'source-' + host,
         kind: 'text',
-        title: zh ? `共同来源：${host}` : `Returning to ${host}`,
+        title: zh ? `共同来源：${host}` : `Source: ${host}`,
         description: zh
           ? `${ids.length} 张图片提到了这个网站。`
           : `${ids.length} images mention this website in their text or source link.`,
