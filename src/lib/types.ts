@@ -1,5 +1,23 @@
 export type Lang = 'en' | 'zh';
 export type OcrStatus = 'pending' | 'done' | 'error' | 'skipped';
+export interface PhotoAnalysis {
+  version: 1;
+  model: string;
+  caption: string;
+  subjects: string[];
+  generatedAt: number;
+  reviewed: boolean;
+  originalCaption?: string;
+}
+export interface PhotoMetadata {
+  capturedAt?: string;
+  camera?: string;
+}
+export interface PhotoQuality {
+  brightness: number;
+  darkFraction: number;
+  brightFraction: number;
+}
 export interface Asset {
   id: string;
   name: string;
@@ -24,6 +42,10 @@ export interface Asset {
   hash: string;
   phash: string;
   embedding?: number[];
+  photoAnalysis?: PhotoAnalysis;
+  photoMetadata?: PhotoMetadata;
+  photoQuality?: PhotoQuality;
+  photoError?: string;
   deletedAt?: number;
   demo: boolean;
   blob: Blob;
@@ -52,10 +74,12 @@ export interface Settings {
   autoOcr: boolean;
   grid: 'comfortable' | 'compact';
   mode: 'mine' | 'demo';
+  analysisEnabled: boolean;
+  autoAnalyze: boolean;
 }
 export interface Insight {
   id: string;
-  kind: 'topic' | 'color' | 'similar' | 'text' | 'time';
+  kind: 'topic' | 'color' | 'similar' | 'text' | 'time' | 'scene' | 'change' | 'quality';
   title: string;
   description: string;
   evidence: string[];

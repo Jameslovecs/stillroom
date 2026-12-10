@@ -1,5 +1,6 @@
 import type { Asset } from './types';
 import { newId } from './db';
+import { readPhotoMetadata } from './photo-metadata';
 export const colorNames: Record<string, { en: string; zh: string; hex: string }> = {
   red: { en: 'Red', zh: '红色', hex: '#b86055' },
   orange: { en: 'Orange', zh: '橙色', hex: '#c58d62' },
@@ -135,6 +136,7 @@ export async function createAsset(file: File, autoOcr = true): Promise<Asset> {
     .join('');
   return {
     id: newId(),
+    photoMetadata: await readPhotoMetadata(file),
     name: file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
     filename: file.name,
     mime: file.type || 'image/jpeg',

@@ -24,7 +24,7 @@ Use the Sites plugin's source-repository workflow:
 
 ## Independent free static hosting
 
-The app can be hosted on any HTTPS static service that supports individual files of at least 22 MB (the optional vision WebAssembly runtime). Check the provider's current free-tier limits before selecting it; do not enable a paid plan without approval.
+The app can be hosted on any HTTPS static service that supports individual files of at least 22 MB (the bundled vision WebAssembly assets). Check the provider's current free-tier limits before selecting it; do not enable a paid plan without approval.
 
 ```sh
 npm ci
@@ -34,7 +34,7 @@ npm run build
 
 On Linux builders, preserve the included `.npmrc` or set `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` during installation. This avoids downloading server-side GPU binaries that this browser-only app never uses.
 
-Upload **all** of `dist/` to the root path of the chosen domain. Retain the exact `assets/`, `ocr/`, `samples/`, and `fonts/` folders. Serve `.wasm` as `application/wasm`; most static hosts do this automatically. Do not open `index.html` over `file://`.
+Upload **all** of `dist/` to the root path of the chosen domain. Retain the exact `assets/`, `ocr/`, `onnx/`, and `samples/` folders. Serve `.wasm` as `application/wasm`; most static hosts do this automatically. Do not open `index.html` over `file://`.
 
 The build assumes `/` is the base path. A subdirectory deployment such as `user.github.io/repo/` needs the base path and absolute worker/sample URLs adjusted. Use a root-domain deployment for the simplest setup.
 
@@ -42,4 +42,4 @@ Deployments to a different origin use a separate browser database. Export a back
 
 ## Costs
 
-Stillroom has no per-image, OCR, or model inference charge. All computation occurs on the visitor's device. No paid services were configured for this release. The site itself remains subject to the hosting account's quotas and policy. Model/language data is downloaded from public upstream services on first use.
+Stillroom has no per-image, OCR, or model inference charge. All computation occurs on the visitor's device. No paid services were configured for this release. The site itself remains subject to the hosting account's quotas and policy. Model/language data is downloaded from public upstream services on first use. Photo analysis uses pinned Florence-2 q8 weights (about 275 MB) and the website-hosted standard ONNX runtime (about 11 MB). CLIP visual search is a separate optional download. Do not remove `dist/onnx/`: both visual workers use it to avoid loading the larger JSEP runtime.

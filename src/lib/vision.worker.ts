@@ -8,6 +8,10 @@ import {
 } from '@huggingface/transformers';
 env.allowLocalModels = false;
 env.backends.onnx.wasm!.numThreads = 1;
+env.backends.onnx.wasm!.wasmPaths = {
+  mjs: new URL('/onnx/ort-wasm-simd-threaded.mjs', self.location.origin).href,
+  wasm: new URL('/onnx/ort-wasm-simd-threaded.wasm', self.location.origin).href,
+};
 const modelId = 'Xenova/clip-vit-base-patch32';
 let tokenizer: any, processor: any, textModel: any, visionModel: any;
 const progress = (p: any) => {

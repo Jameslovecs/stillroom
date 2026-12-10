@@ -11,3 +11,5 @@ public/ocr/
 *.tar.gz
 
 *.tsbuildinfo
+
+public/onnx/

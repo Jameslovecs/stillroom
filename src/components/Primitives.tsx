@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X, Check, Heart, FileText } from 'lucide-react';
+import { X, Check, Heart, FileText, ScanEye } from 'lucide-react';
 import type { Asset, Lang } from '../lib/types';
+import { subjectLabel } from '../lib/photo-insights';
 export function useBlobUrl(blob: Blob | undefined) {
   const [url, setUrl] = useState('');
   useEffect(() => {
@@ -126,7 +127,19 @@ export function AssetCard({
         >
           <Heart size={16} fill={asset.favorite ? 'currentColor' : 'none'} />
         </button>
-        {asset.text && (
+        {asset.photoAnalysis && (
+          <span
+            className="scene-badge"
+            title={
+              lang === 'zh'
+                ? '已分析画面，打开查看描述'
+                : 'Scene analyzed. Open to read the description.'
+            }
+          >
+            <ScanEye size={14} />
+          </span>
+        )}
+        {asset.text && !asset.photoAnalysis && (
           <span className="text-badge" title={lang === 'zh' ? '可搜索文字' : 'Searchable text'}>
             <FileText size={12} />
           </span>
@@ -138,7 +151,12 @@ export function AssetCard({
         </button>
       </div>
       <div className="asset-meta">
-        {asset.tags.slice(0, 2).join(' · ') || `${asset.width} × ${asset.height}`}
+        {asset.tags.slice(0, 2).join(' · ') ||
+          asset.photoAnalysis?.subjects
+            .slice(0, 2)
+            .map((id) => subjectLabel(id, lang))
+            .join(' · ') ||
+          `${asset.width} × ${asset.height}`}
         {asset.ocrStatus === 'pending' && (
           <span className="pending-dot" title="Waiting for text recognition" />
         )}

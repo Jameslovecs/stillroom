@@ -22,6 +22,8 @@ import {
   LayoutGrid,
   Grid3X3,
   ScanText,
+  ScanEye,
+  Columns2,
   Tag,
   Menu,
   ShieldCheck,
@@ -63,6 +65,15 @@ import { seedDemo } from './lib/demo';
 import type { Asset, Collection, Insight, SavedNote, Settings } from './lib/types';
 import { AssetCard, ImageThumb, Modal, Empty } from './components/Primitives';
 import Detail from './components/Detail';
+import {
+  AnalyzeDialog,
+  PhotoOverview,
+  PhotoProgress,
+  CompareDialog,
+  usePhotoProgress,
+} from './components/PhotoAnalysis';
+import { analyzePhotos, analysisBusy, getAnalysisProgress } from './lib/photo-analysis';
+import { subjectLabel } from './lib/photo-insights';
 
 type ImportState = {
   current: number;
@@ -71,9 +82,14 @@ type ImportState = {
   errors: string[];
   skipped: number;
   done: boolean;
+  addedIds?: string[];
 };
 export default function App() {
   const [settings, setSettings] = useState(readSettings);
+  const photoProgress = usePhotoProgress();
+  const photosBusy = photoProgress.phase === 'loading' || photoProgress.phase === 'analyzing';
+  const [photoTargets, setPhotoTargets] = useState<string[]>([]);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
   const t = (en: string, zh: string) => (settings.lang === 'zh' ? zh : en);
   const [view, setView] = useState('library'),
     [query, setQuery] = useState(''),
@@ -194,6 +210,7 @@ export default function App() {
               ),
             ]
           : [];
+    const addedIds: string[] = [];
     let skipped = 0;
     setImportState({
       current: 0,
@@ -220,6 +237,7 @@ export default function App() {
           skipped++;
         } else {
           await db.assets.add(a);
+          addedIds.push(a.id);
           hashes.add(a.hash);
         }
       } catch (e) {
@@ -233,9 +251,15 @@ export default function App() {
       errors,
       skipped,
       done: true,
+      addedIds,
     });
     importLock.current = false;
-    if (settings.autoOcr) void runOcr(settings.ocrLanguage);
+    if (settings.autoAnalyze && settings.analysisEnabled && addedIds.length && !analysisBusy())
+      void analyzePhotos(addedIds).then(() => {
+        if (settings.autoOcr && getAnalysisProgress().phase === 'complete' && !analysisBusy())
+          void runOcr(settings.ocrLanguage, addedIds);
+      });
+    else if (settings.autoOcr && !analysisBusy()) void runOcr(settings.ocrLanguage);
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -309,6 +333,10 @@ export default function App() {
         : searchAssets(scope, query);
     if (color) list = list.filter((a) => a.colorFamily === color);
     if (tag) list = list.filter((a) => a.tags.includes(tag));
+    if (kind === 'analyzed') list = list.filter((a) => a.photoAnalysis);
+    if (kind === 'unanalyzed') list = list.filter((a) => !a.photoAnalysis);
+    if (kind === 'unreviewed')
+      list = list.filter((a) => a.photoAnalysis && !a.photoAnalysis.reviewed);
     if (kind === 'text') list = list.filter((a) => a.text);
     if (kind === 'pending')
       list = list.filter((a) => a.ocrStatus === 'pending' || a.ocrStatus === 'error');
@@ -345,6 +373,14 @@ export default function App() {
       evidence: evidence?.title || t('Connected images', '相关图片'),
     }[view] ||
     '';
+  const openAnalysis = (list: Asset[]) => {
+    setPhotoTargets(list.filter((a) => !a.deletedAt).map((a) => a.id));
+    setModal('photo-analysis');
+  };
+  const openComparison = (ids: string[]) => {
+    setCompareIds(ids.slice(0, 6));
+    setModal('compare');
+  };
   const select = (id: string) =>
     setSelected((prev) => {
       const next = new Set(prev);
@@ -648,8 +684,8 @@ export default function App() {
               ) : view === 'discover' ? (
                 <p>
                   {t(
-                    'Shared text, colors, and similar images in your library.',
-                    '资料库中的共同词语、颜色与相似图片。',
+                    'Scenes, recurring subjects, and connections across your images.',
+                    '画面、重复主题与图片之间的联系。',
                   )}
                 </p>
               ) : view === 'notes' ? (
@@ -668,6 +704,16 @@ export default function App() {
               ) : null}
             </div>
             <div className="heading-actions">
+              {!['notes', 'collections', 'trash'].includes(view) && (
+                <button
+                  className="button secondary analyze-action"
+                  disabled={!scope.length || photosBusy}
+                  onClick={() => openAnalysis(selected.size ? selectedAssets : scope)}
+                >
+                  <ScanEye size={17} />
+                  {photosBusy ? t('Analyzing…', '分析中…') : t('Analyze photos', '分析照片')}
+                </button>
+              )}
               {view === 'notes' ? (
                 <button className="button primary" onClick={() => openNote()}>
                   <Plus size={17} />
@@ -710,6 +756,14 @@ export default function App() {
               )}
             </div>
           </div>
+          <PhotoProgress
+            lang={settings.lang}
+            onView={() => {
+              const first = allAssets.find((a) => photoProgress.ids.includes(a.id));
+              if (first) updateSettings({ mode: first.demo ? 'demo' : 'mine' });
+              nav('discover');
+            }}
+          />
           {currentCollection && (
             <div className="collection-tools">
               <span style={{ background: currentCollection.color }} />
@@ -735,9 +789,18 @@ export default function App() {
           )}
           {view === 'discover' ? (
             <>
+              <PhotoOverview
+                assets={active}
+                lang={settings.lang}
+                onAnalyze={() => openAnalysis(active)}
+                onSubject={(id) => {
+                  nav('library');
+                  setQuery(subjectLabel(id, settings.lang));
+                }}
+              />
               <div className="discovery-summary">
                 <span>
-                  {active.length} {t('images reviewed', '张图片已分析')}
+                  {active.length} {t('images in library', '张图片在资料库中')}
                 </span>
                 <span>
                   {insights.length} {t('groups found', '个相关组')}
@@ -765,7 +828,15 @@ export default function App() {
                   {insights.map((i) => (
                     <article key={i.id} className="insight-card">
                       <div className="insight-kind">
-                        {i.kind === 'color' ? (
+                        {i.kind === 'scene' ? (
+                          <ScanEye size={16} />
+                        ) : i.kind === 'change' ? (
+                          <Columns2 size={16} />
+                        ) : i.kind === 'time' ? (
+                          <Images size={16} />
+                        ) : i.kind === 'quality' ? (
+                          <ScanEye size={16} />
+                        ) : i.kind === 'color' ? (
                           <Palette size={16} />
                         ) : i.kind === 'similar' ? (
                           <Layers size={16} />
@@ -775,13 +846,21 @@ export default function App() {
                           <Tag size={16} />
                         )}
                         <span>
-                          {i.kind === 'topic'
-                            ? t('Shared text', '共同词语')
-                            : i.kind === 'color'
-                              ? t('Color', '颜色')
-                              : i.kind === 'similar'
-                                ? t('Similar images', '相似图片')
-                                : t('Source', '来源')}
+                          {i.kind === 'scene'
+                            ? t('Photo subject', '画面主题')
+                            : i.kind === 'change'
+                              ? t('Photo comparison', '照片对比')
+                              : i.kind === 'time'
+                                ? t('Capture date', '拍摄日期')
+                                : i.kind === 'quality'
+                                  ? t('Review cue', '核对提示')
+                                  : i.kind === 'topic'
+                                    ? t('Shared text', '共同词语')
+                                    : i.kind === 'color'
+                                      ? t('Color', '颜色')
+                                      : i.kind === 'similar'
+                                        ? t('Similar images', '相似图片')
+                                        : t('Source', '来源')}
                         </span>
                         <span className="evidence-count">
                           {i.evidence.length} {t('images', '张')}
@@ -804,6 +883,12 @@ export default function App() {
                         <p>{i.detail}</p>
                       </details>
                       <div className="insight-actions">
+                        {i.kind === 'change' && i.evidence.length <= 6 && (
+                          <button onClick={() => openComparison(i.evidence)}>
+                            <Columns2 size={15} />
+                            {t('Compare photos', '对比照片')}
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             nav('evidence');
@@ -1058,6 +1143,9 @@ export default function App() {
                     onChange={(e) => setKind(e.target.value)}
                   >
                     <option value="">{t('Any type', '所有类型')}</option>
+                    <option value="analyzed">{t('Analyzed photos', '已分析照片')}</option>
+                    <option value="unanalyzed">{t('Not analyzed', '尚未分析')}</option>
+                    <option value="unreviewed">{t('Descriptions to review', '描述待核对')}</option>
                     <option value="text">{t('With text', '含文字')}</option>
                     <option value="pending">{t('Needs a scan', '需要识别')}</option>
                     <option value="portrait">{t('Portrait', '竖向')}</option>
@@ -1099,7 +1187,7 @@ export default function App() {
                   )}
                 </span>
                 <div>
-                  {pending > 0 && !isDemo && !ocr && (
+                  {pending > 0 && !isDemo && !ocr && !photosBusy && (
                     <button
                       onClick={() =>
                         void runOcr(
@@ -1128,6 +1216,22 @@ export default function App() {
               </div>
               {selected.size > 0 && (
                 <div className="selection-bar">
+                  {view !== 'trash' && (
+                    <button
+                      disabled={selected.size < 2 || selected.size > 6}
+                      onClick={() => openComparison([...selected])}
+                      title={t('Select 2–6 images to compare', '选择 2–6 张图片进行对比')}
+                    >
+                      <Columns2 size={16} />
+                      {t('Compare', '对比')}
+                    </button>
+                  )}
+                  {view !== 'trash' && (
+                    <button disabled={photosBusy} onClick={() => openAnalysis(selectedAssets)}>
+                      <ScanEye size={16} />
+                      {t('Analyze', '分析')}
+                    </button>
+                  )}
                   <button
                     onClick={() =>
                       setSelected(
@@ -1411,6 +1515,35 @@ export default function App() {
             toast(t('Text recognition started', '文字识别已开始'));
           }}
           toast={toast}
+          onAnalyze={() => openAnalysis([detail])}
+          analysisBusy={photosBusy}
+        />
+      )}
+      {modal === 'photo-analysis' && (
+        <AnalyzeDialog
+          assets={allAssets.filter((a) => photoTargets.includes(a.id))}
+          lang={settings.lang}
+          autoAnalyze={settings.analysisEnabled ? settings.autoAnalyze : true}
+          onClose={() => setModal(null)}
+          onStart={(auto) => {
+            updateSettings({ analysisEnabled: true, autoAnalyze: auto });
+            setModal(null);
+            void analyzePhotos(photoTargets);
+          }}
+        />
+      )}
+      {modal === 'compare' && (
+        <CompareDialog
+          assets={compareIds
+            .map((id) => assets.find((a) => a.id === id))
+            .filter((a): a is Asset => !!a && !a.deletedAt)}
+          lang={settings.lang}
+          onClose={() => setModal(null)}
+          onOpen={(id) => {
+            setModal(null);
+            setDetailId(id);
+          }}
+          onAnalyze={() => openAnalysis(assets.filter((a) => compareIds.includes(a.id)))}
         />
       )}
       {importState && (
@@ -1456,6 +1589,18 @@ export default function App() {
                 <p key={i}>{e}</p>
               ))}
             </details>
+          )}
+          {importState.done && !photosBusy && (importState.addedIds?.length || 0) > 0 && (
+            <button
+              className="button primary full import-analyze"
+              onClick={() => {
+                openAnalysis(allAssets.filter((a) => importState.addedIds?.includes(a.id)));
+                setImportState(null);
+              }}
+            >
+              <ScanEye size={17} />
+              {t('Analyze imported photos', '分析刚导入的照片')}
+            </button>
           )}
           {importState.done && (
             <button className="button primary full" onClick={() => setImportState(null)}>
@@ -1869,6 +2014,35 @@ export default function App() {
                 )}
               </p>
               <hr />
+              <h3>{t('Photo analysis', '照片分析')}</h3>
+              <p>
+                {t(
+                  'Generate scene descriptions and batch insights on this device. First run downloads about 285 MB. Results are saved with each photo.',
+                  '在本设备生成画面描述与批量洞察。首次下载约 285 MB，结果随照片保存。',
+                )}
+              </p>
+              <label className="setting-toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.autoAnalyze}
+                  onChange={(e) =>
+                    updateSettings({
+                      autoAnalyze: e.target.checked,
+                      analysisEnabled: e.target.checked || settings.analysisEnabled,
+                    })
+                  }
+                />
+                <span>{t('Analyze new imports automatically', '自动分析新导入的照片')}</span>
+              </label>
+              <button
+                className="button secondary"
+                disabled={photosBusy || !active.length}
+                onClick={() => openAnalysis(active)}
+              >
+                <ScanEye size={16} />
+                {t('Analyze unprocessed photos', '分析尚未处理的照片')}
+              </button>
+              <hr />
               <h3>{t('Visual search', '按画面内容搜索')}</h3>
               <p>
                 {t(
@@ -1900,6 +2074,7 @@ export default function App() {
               ) : (
                 <button
                   className="button secondary"
+                  disabled={photosBusy}
                   onClick={() =>
                     void enableVision(active)
                       .then(() =>
@@ -2046,8 +2221,8 @@ export default function App() {
                   <strong>{t('Search your library', '搜索资料库')}</strong>
                   <p>
                     {t(
-                      'Search titles, tags, notes, and recognized text. Use color filters or try tag:design, color:green, or an exact “quoted phrase”. Press / to search.',
-                      '搜索标题、标签、笔记及识别文字。可筛选颜色，或尝试 tag:design、color:green 和带引号的精确短语。按 / 开始搜索。',
+                      'Analyze photos to search their scene descriptions and subjects in English or Chinese. Titles, tags, notes, and recognized text are searchable too. Try tag:design, color:green, or a “quoted phrase”.',
+                      '分析照片后，可以用中英文搜索画面主题。标题、标签、笔记和识别文字也可搜索。可尝试 tag:design、color:green 和带引号的精确短语。',
                     )}
                   </p>
                 </div>
@@ -2058,8 +2233,8 @@ export default function App() {
                   <strong>{t('Review discoveries', '查看发现')}</strong>
                   <p>
                     {t(
-                      'Discoveries connect shared words, color families, similar layouts, and repeated sources. Open the evidence, build a collection, or save a research note.',
-                      '发现页连接共同词语、颜色、相似画面及重复来源。打开原图核对，创建集合，或存为研究笔记。',
+                      'Choose Analyze photos, then open Discoveries for recurring scenes, differences between descriptions, and capture-date groups. Compare images side by side, correct descriptions in the Scene tab, or save a finding as a note.',
+                      '点击“分析照片”，在发现页查看重复场景、描述中的差异及拍摄日期分组。可以并排对比，在“画面”标签中修正描述，或把发现保存为笔记。',
                     )}
                   </p>
                 </div>
@@ -2087,15 +2262,15 @@ export default function App() {
               </p>
               <p>
                 {t(
-                  'The website host receives normal page requests. OCR downloads language data from jsDelivr. Optional visual search downloads a model from Hugging Face. Neither receives your images. No tracking scripts or API keys are used.',
-                  '网站托管方接收常规页面请求。文字识别从 jsDelivr 下载语言文件，可选视觉搜索从 Hugging Face 下载模型；二者都不接收你的图片。本站不使用追踪脚本或 API 密钥。',
+                  'The website host receives normal page requests. OCR downloads language data from jsDelivr. Photo analysis and optional visual search download models from Hugging Face. These services do not receive your images or descriptions. No tracking scripts or API keys are used.',
+                  '网站托管方接收常规页面请求。文字识别从 jsDelivr 下载语言文件；照片分析与可选视觉搜索从 Hugging Face 下载模型。这些服务不接收你的图片或描述。本站不使用追踪脚本或 API 密钥。',
                 )}
               </p>
               <h3>{t('What to expect', '使用边界')}</h3>
               <p>
                 {t(
-                  'This is a browser-local library, not an iCloud sync service. Recognition may miss handwriting, tiny text, or complex layouts. Discoveries describe measurable patterns; they do not generate speculative stories. Visual search works best with English descriptions.',
-                  '这是浏览器本地资料库，不是 iCloud 同步服务。手写、细小文字及复杂排版可能识别不准。发现页呈现可测量的联系，不编造故事。视觉搜索建议使用英文描述。',
+                  'Photo analysis runs locally and downloads about 285 MB on first use. Keep the page open; pause and resume a batch anytime. Model descriptions are in English and can be wrong; subject labels, search, and insights support Chinese. Dates come from original EXIF metadata. The app does not identify people or infer exact locations, and does not sync with iCloud.',
+                  '照片分析在本地运行，首次下载约 285 MB。请保持页面打开，可随时暂停并继续。模型描述为英文，可能识别错误；主题标签、搜索与洞察支持中文。拍摄日期来自原图的 EXIF 元数据。应用不识别人物身份、不推断确切地点，也不与 iCloud 同步。',
                 )}
               </p>
               <p>

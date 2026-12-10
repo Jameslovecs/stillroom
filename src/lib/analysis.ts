@@ -1,5 +1,6 @@
 import type { Asset, Insight, Lang } from './types';
 import { colorNames, hashDistance } from './images';
+import { photoSearchText, derivePhotoInsights } from './photo-insights';
 const stop = new Set(
   'the and for with this that from your have are was you will can all our not but into its has been their they them then than www com png jpg jpeg image screenshot photo untitled sample saved screen img http https text here there where what when how about just more some also these those each only new get one two now out use using see don does very much could would should at in on of to a an is it as by or be so we my me us'.split(
     ' ',
@@ -23,6 +24,7 @@ export function searchAssets(assets: Asset[], query: string): Asset[] {
         a.filename,
         a.text,
         a.notes,
+        photoSearchText(a),
         a.source,
         ...a.tags,
         a.colorFamily,
@@ -37,13 +39,17 @@ export function searchAssets(assets: Asset[], query: string): Asset[] {
   });
 }
 export function relatedAssets(asset: Asset, others: Asset[]): Asset[] {
-  const base = new Set(terms(asset.name + ' ' + asset.text + ' ' + asset.tags.join(' ')));
+  const base = new Set(
+    terms(
+      asset.name + ' ' + asset.text + ' ' + asset.tags.join(' ') + ' ' + photoSearchText(asset),
+    ),
+  );
   return others
     .filter((a) => a.id !== asset.id)
     .map((a) => {
-      const overlap = terms(a.name + ' ' + a.text + ' ' + a.tags.join(' ')).filter((t) =>
-        base.has(t),
-      ).length;
+      const overlap = terms(
+        a.name + ' ' + a.text + ' ' + a.tags.join(' ') + ' ' + photoSearchText(a),
+      ).filter((t) => base.has(t)).length;
       const similarity = 1 - hashDistance(asset.phash, a.phash) / 64;
       const sem = asset.embedding && a.embedding ? cosine(asset.embedding, a.embedding) : 0;
       return {
@@ -186,7 +192,7 @@ export function deriveInsights(assets: Asset[], lang: Lang): Insight[] {
           ? '来自提取文字或你填写的来源网址。OCR 可能识别错误，请核对原图。'
           : 'Found in extracted text or source URLs you added. Check the original: OCR can misread addresses.',
       });
-  return result;
+  return [...derivePhotoInsights(active, lang), ...result];
 }
 export function buildReport(assets: Asset[], insights: Insight[], title: string, lang: Lang) {
   const zh = lang === 'zh';
@@ -203,5 +209,5 @@ export function buildReport(assets: Asset[], insights: Insight[], title: string,
     )
     .join(
       '\n\n',
-    )}\n\n## ${zh ? '图片索引' : 'Image index'}\n\n${assets.map((a) => `### ${a.name}\n\n- File: ${a.filename}\n- Tags: ${a.tags.join(', ')}\n${a.source ? '- Source: ' + a.source + '\n' : ''}${a.notes ? '\n' + a.notes + '\n' : ''}${a.text ? '\n' + a.text + '\n' : ''}`).join('\n')}`;
+    )}\n\n## ${zh ? '图片索引' : 'Image index'}\n\n${assets.map((a) => `### ${a.name}\n\n- File: ${a.filename}\n- Tags: ${a.tags.join(', ')}\n${a.source ? '- Source: ' + a.source + '\n' : ''}${a.photoAnalysis ? '\nScene description (' + (a.photoAnalysis.reviewed ? 'reviewed' : 'model-generated, unreviewed') + '): ' + a.photoAnalysis.caption + '\n' : ''}${a.photoMetadata?.capturedAt ? '\nCapture time (EXIF, camera local time): ' + a.photoMetadata.capturedAt + '\n' : ''}${a.notes ? '\n' + a.notes + '\n' : ''}${a.text ? '\n' + a.text + '\n' : ''}`).join('\n')}`;
 }

@@ -5,6 +5,7 @@ let language = '';
 let running = false;
 let stopped = false;
 let currentId = '';
+let epoch = 0;
 type Progress = { id: string; status: string; progress: number; remaining: number };
 let callback: (p: Progress | null) => void = () => {};
 export function setOcrListener(fn: typeof callback) {
@@ -13,8 +14,19 @@ export function setOcrListener(fn: typeof callback) {
 export function stopOcr() {
   stopped = true;
 }
+export async function releaseOcr() {
+  stopped = true;
+  epoch++;
+  const current = worker;
+  worker = null;
+  language = '';
+  running = false;
+  callback(null);
+  if (current) await current.terminate().catch(() => {});
+}
 export async function runOcr(lang: string, onlyIds?: string[]) {
   if (running) return;
+  const run = ++epoch;
   running = true;
   stopped = false;
   try {
@@ -30,10 +42,11 @@ export async function runOcr(lang: string, onlyIds?: string[]) {
     if (!worker) {
       currentId = list[0].id;
       callback({ id: currentId, status: 'loading', progress: 0, remaining: list.length });
-      worker = await createWorker(lang, 1, {
+      const created = await createWorker(lang, 1, {
         workerPath: '/ocr/worker.min.js',
         corePath: '/ocr/core',
         logger: (m) => {
+          if (run !== epoch) return;
           callback({
             id: currentId,
             status: m.status,
@@ -42,16 +55,21 @@ export async function runOcr(lang: string, onlyIds?: string[]) {
           });
         },
       });
+      if (run !== epoch) {
+        await created.terminate();
+        return;
+      }
+      worker = created;
       language = lang;
     }
     for (const a of list) {
-      if (stopped) break;
+      if (stopped || run !== epoch) break;
       currentId = a.id;
       callback({ id: a.id, status: 'recognizing text', progress: 0, remaining: list.length });
       try {
         const { data } = await worker.recognize(a.preview);
         const existing = await db.assets.get(a.id);
-        if (existing && !existing.deletedAt)
+        if (run === epoch && existing && !existing.deletedAt)
           await db.assets.update(a.id, {
             text: data.confidence >= 35 ? data.text.trim() : '',
             ocrConfidence: data.confidence,
@@ -59,6 +77,7 @@ export async function runOcr(lang: string, onlyIds?: string[]) {
             ocrError: undefined,
           });
       } catch (e) {
+        if (run !== epoch) break;
         await db.assets.update(a.id, {
           ocrStatus: 'error',
           ocrError: e instanceof Error ? e.message : 'Recognition failed',
@@ -66,6 +85,7 @@ export async function runOcr(lang: string, onlyIds?: string[]) {
       }
     }
   } catch (e) {
+    if (run !== epoch) return;
     const pending = (await db.assets.toArray()).filter(
       (a) =>
         !a.demo &&
@@ -83,7 +103,9 @@ export async function runOcr(lang: string, onlyIds?: string[]) {
       worker = null;
     }
   } finally {
-    running = false;
-    callback(null);
+    if (run === epoch) {
+      running = false;
+      callback(null);
+    }
   }
 }

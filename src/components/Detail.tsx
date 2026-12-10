@@ -19,6 +19,7 @@ import { db, bytes, safeUrl } from '../lib/db';
 import { relatedAssets } from '../lib/analysis';
 import { download } from '../lib/backup';
 import { ImageThumb, Modal } from './Primitives';
+import { PhotoDescription } from './PhotoAnalysis';
 export default function Detail({
   asset,
   assets,
@@ -29,6 +30,8 @@ export default function Detail({
   onTrash,
   onOcr,
   toast,
+  onAnalyze,
+  analysisBusy,
 }: {
   asset: Asset;
   assets: Asset[];
@@ -39,6 +42,8 @@ export default function Detail({
   onTrash: () => void;
   onOcr: () => void;
   toast: (s: string) => void;
+  onAnalyze: () => void;
+  analysisBusy: boolean;
 }) {
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const [name, setName] = useState(asset.name),
@@ -46,8 +51,9 @@ export default function Detail({
     [text, setText] = useState(asset.text),
     [tags, setTags] = useState(asset.tags.join(', ')),
     [source, setSource] = useState(asset.source),
-    [tab, setTab] = useState('details'),
+    [tab, setTab] = useState(asset.photoAnalysis ? 'scene' : 'details'),
     [zoom, setZoom] = useState(false);
+  const [captionDirty, setCaptionDirty] = useState(false);
   const previousText = useRef(asset.text);
   useEffect(() => {
     setText((current) => (current === previousText.current ? asset.text : current));
@@ -81,10 +87,12 @@ export default function Detail({
     }
   };
   const close = () => {
-    if (!dirty || confirm(t('Discard unsaved changes?', '放弃尚未保存的更改？'))) onClose();
+    if (!(dirty || captionDirty) || confirm(t('Discard unsaved changes?', '放弃尚未保存的更改？')))
+      onClose();
   };
   const navigate = (id: string) => {
-    if (!dirty || confirm(t('Discard unsaved changes?', '放弃尚未保存的更改？'))) onNavigate(id);
+    if (!(dirty || captionDirty) || confirm(t('Discard unsaved changes?', '放弃尚未保存的更改？')))
+      onNavigate(id);
   };
   const index = assets.findIndex((a) => a.id === asset.id);
   const related = relatedAssets(asset, assets);
@@ -151,6 +159,9 @@ export default function Detail({
             {asset.filename} · {bytes(asset.size)} · {asset.width} × {asset.height}
           </p>
           <div className="tabs">
+            <button className={tab === 'scene' ? 'active' : ''} onClick={() => setTab('scene')}>
+              {t('Scene', '画面分析')}
+            </button>
             <button className={tab === 'details' ? 'active' : ''} onClick={() => setTab('details')}>
               {t('Details', '详情')}
             </button>
@@ -159,7 +170,14 @@ export default function Detail({
               {asset.text && <span className="tab-count">{asset.text.length}</span>}
             </button>
           </div>
-          {tab === 'details' ? (
+          {tab === 'scene' ? (
+            <PhotoDescription
+              asset={asset}
+              lang={lang}
+              onAnalyze={onAnalyze}
+              onDirtyChange={setCaptionDirty}
+            />
+          ) : tab === 'details' ? (
             <>
               <label className="field-label">
                 {t('Your note', '你的笔记')}
@@ -286,7 +304,11 @@ export default function Detail({
                 )}
               </p>
               <div className="button-row">
-                <button className="button secondary" onClick={onOcr} disabled={asset.demo}>
+                <button
+                  className="button secondary"
+                  onClick={onOcr}
+                  disabled={asset.demo || analysisBusy}
+                >
                   <ScanText size={16} />
                   {t('Scan again', '重新识别')}
                 </button>

@@ -2,6 +2,11 @@ import JSZip from 'jszip';
 import { db, newId } from './db';
 import { createAsset } from './images';
 import type { Asset, Collection, SavedNote } from './types';
+import {
+  sanitizePhotoAnalysis,
+  sanitizePhotoMetadata,
+  sanitizePhotoQuality,
+} from './photo-insights';
 export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -106,6 +111,10 @@ export async function restoreBackup(file: File, onProgress: (n: number) => void)
     });
   const assets: Asset[] = [];
   const duplicateMemberships = new Map<string, string[]>();
+  const duplicateAnalysis = new Map<
+    string,
+    Pick<Asset, 'photoAnalysis' | 'photoMetadata' | 'photoQuality'>
+  >();
   for (let i = 0; i < data.assets.length; i++) {
     const a = data.assets[i];
     if (!a || typeof a !== 'object' || typeof a.path !== 'string' || !a.path.startsWith('images/'))
@@ -123,6 +132,11 @@ export async function restoreBackup(file: File, onProgress: (n: number) => void)
     const prior = hashes.get(asset.hash);
     if (prior) {
       idMap.set(text(a.id), prior);
+      duplicateAnalysis.set(prior, {
+        photoAnalysis: sanitizePhotoAnalysis(a.photoAnalysis),
+        photoMetadata: sanitizePhotoMetadata(a.photoMetadata),
+        photoQuality: sanitizePhotoQuality(a.photoQuality),
+      });
       const memberships = strings(a.collectionIds)
         .map((x) => colMap.get(x))
         .filter((id): id is string => !!id);
@@ -134,6 +148,9 @@ export async function restoreBackup(file: File, onProgress: (n: number) => void)
     }
     Object.assign(asset, {
       name: text(a.name, 250) || asset.name,
+      photoAnalysis: sanitizePhotoAnalysis(a.photoAnalysis),
+      photoQuality: sanitizePhotoQuality(a.photoQuality),
+      photoMetadata: sanitizePhotoMetadata(a.photoMetadata) || asset.photoMetadata,
       tags: strings(a.tags),
       notes: text(a.notes),
       source: text(a.source, 2000),
@@ -176,6 +193,15 @@ export async function restoreBackup(file: File, onProgress: (n: number) => void)
         .equals(id)
         .modify((a) => {
           a.collectionIds = [...new Set([...a.collectionIds, ...memberships])];
+        });
+    for (const [id, data] of duplicateAnalysis)
+      await db.assets
+        .where('id')
+        .equals(id)
+        .modify((a) => {
+          if (!a.photoAnalysis && data.photoAnalysis) a.photoAnalysis = data.photoAnalysis;
+          if (!a.photoMetadata && data.photoMetadata) a.photoMetadata = data.photoMetadata;
+          if (!a.photoQuality && data.photoQuality) a.photoQuality = data.photoQuality;
         });
     const currentNotes = (await db.notes.toArray()).filter((n) => !n.demo);
     await db.notes.bulkAdd(

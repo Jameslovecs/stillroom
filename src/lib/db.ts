@@ -16,6 +16,8 @@ export const defaults: Settings = {
   autoOcr: true,
   grid: 'comfortable',
   mode: 'demo',
+  analysisEnabled: false,
+  autoAnalyze: false,
 };
 export function readSettings(): Settings {
   try {
