@@ -34,6 +34,16 @@ The production bundle was served locally and tested using the browser UI, with i
 | Responsive layout | 390 × 844 viewport inspected, including Chinese library and expanded filters; no horizontal document overflow |
 | Browser errors | No JavaScript errors during production visual-search verification |
 
+## Public HTTPS verification
+
+The public deployment was opened without an application sign-in. The home page, image assets, OCR worker, and credits page returned successful anonymous responses. Through the public site UI:
+
+- Imported a bilingual test scan twice plus a photograph: exactly two images were saved and one duplicate skipped.
+- Recognized Chinese and English text on the hosted OCR worker; `自然材料` found the scan even with OCR-inserted spaces.
+- Downloaded the optional CLIP model and indexed both images; `tall trees in a forest` ranked the forest image first.
+- Kept the sample/personal libraries separated and returned the delivered browser tab to the sample gallery.
+- Linux CI passed install, 34 tests, TypeScript/Vite build, and dependency audit after skipping unused server-side CUDA binaries. [Verified CI run](https://github.com/Jameslovecs/stillroom/actions/runs/48458388679).
+
 ## Limits of verification
 
 - Tested in the embedded Chromium browser on macOS. Safari, Firefox, iOS, Android, and all HEIC variants were not independently tested.
