@@ -40,7 +40,12 @@ export function AnalyzeDialog({
       <div className="analysis-dialog-intro">
         <ScanEye size={28} />
         <div>
-          <h3>{t(`${pending.length} photos to analyze`, `${pending.length} 张照片待分析`)}</h3>
+          <h3>
+            {t(
+              `${pending.length} ${pending.length === 1 ? 'photo' : 'photos'} to analyze`,
+              `${pending.length} 张照片待分析`,
+            )}
+          </h3>
           <p>
             {t(
               'Read scenes and visible subjects, then find connections across your photos.',

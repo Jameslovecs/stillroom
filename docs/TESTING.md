@@ -80,3 +80,9 @@ The actual production bundle was exercised in embedded Chromium on macOS:
 | Browser errors            | No captured JavaScript errors during the production recognition, search, and restore checks.                                                                                                                                                                                                                                                          |
 
 The screenshot-derived fixtures, generated EXIF test images, private test backups, and reports are kept outside the repository and are not published. These checks do not establish Safari/iOS compatibility, all HEIC encodings, or performance for a full 250-image inference batch. The model generates English descriptions; arbitrary automatic translation is not included. First-use model/runtime download is approximately 285 MB, and browser inference is slower than native Node inference. The user must keep the tab open; completed results are saved as the batch runs.
+
+### Photo analysis on the public HTTPS site
+
+The published release was tested anonymously at the public URL. The home page, caption worker, standard ONNX loader/WASM, and credits returned HTTP 200; the WASM response used `application/wasm`. A sample kitchen photograph was analyzed through the live interface and produced a caption with kitchen objects and searchable kitchen/chair/table subjects. After a reload, the Chinese search `厨房` returned that photograph. No JavaScript errors were captured. No private screenshot fixtures were uploaded to the public website or committed.
+
+The feature commit passed the Linux GitHub Actions install, 67 tests, build, and audit checks: [CI run](https://github.com/Jameslovecs/stillroom/actions/runs/48659968203).
